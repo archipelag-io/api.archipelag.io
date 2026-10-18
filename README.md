@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/archipelag-io/api-docs/blob/main/LICENSE"><img src="https://img.shields.io/github/license/archipelag-io/api-docs" alt="License"></a>
+  <a href="https://github.com/archipelag-io/api.archipelag.io/blob/main/LICENSE"><img src="https://img.shields.io/github/license/archipelag-io/api.archipelag.io" alt="License"></a>
   <a href="https://spec.openapis.org/oas/v3.1.0"><img src="https://img.shields.io/badge/OpenAPI-3.1-blue" alt="OpenAPI 3.1"></a>
 </p>
 
@@ -44,6 +44,6 @@ The coordinator app also serves Scalar at `/api/v1/docs` for authenticated try-i
 
 ## Contributing
 
-The OpenAPI spec is generated from the coordinator codebase. If you find inaccuracies in the API documentation, please [open an issue](https://github.com/archipelag-io/api-docs/issues) describing the discrepancy.
+The OpenAPI spec is generated from the coordinator codebase. If you find inaccuracies in the API documentation, please [open an issue](https://github.com/archipelag-io/api.archipelag.io/issues) describing the discrepancy.
 
 For general contribution guidelines, see our [Contributing Guide](https://github.com/archipelag-io/.github/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/archipelag-io/.github/blob/main/CODE_OF_CONDUCT.md).
