@@ -884,7 +884,7 @@
           },
           "workload_slug": {
             "type": "string",
-            "example": "llm-chat"
+            "example": "gguf-qwen3.5-4b"
           },
           "asking_price": {
             "type": "string",
@@ -1163,8 +1163,8 @@
           },
           "workload": {
             "type": "string",
-            "description": "Workload slug",
-            "example": "llm-chat"
+            "description": "Cargo slug",
+            "example": "gguf-qwen3.5-4b"
           },
           "bid_price": {
             "type": "string",
@@ -1619,7 +1619,7 @@
             "schema": {
               "type": "string"
             },
-            "example": "llm-chat"
+            "example": "gguf-qwen3.5-4b"
           }
         ],
         "operationId": "getMarketRate",
@@ -4039,7 +4039,7 @@
             "schema": {
               "type": "string"
             },
-            "example": "llm-chat"
+            "example": "gguf-qwen3.5-4b"
           },
           {
             "in": "query",
