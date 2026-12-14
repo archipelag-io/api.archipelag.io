@@ -4,11 +4,11 @@ run = "npx serve ."
 
 [tasks."spec:fetch"]
 description = "Fetch OpenAPI spec from production"
-run = "curl -sf https://app.archipelag.io/api/v1/openapi.json -o openapi.json"
+run = "curl -sf https://app.archipelag.io/api/v1/openapi.json | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin), indent=2, sort_keys=True, ensure_ascii=False))' > openapi.json"
 
 [tasks."spec:fetch:local"]
 description = "Fetch OpenAPI spec from local dev server"
-run = "curl -sf http://localhost:4000/api/v1/openapi.json -o openapi.json"
+run = "curl -sf http://localhost:4000/api/v1/openapi.json | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin), indent=2, sort_keys=True, ensure_ascii=False))' > openapi.json"
 
 [tasks."spec:generate"]
 description = "Generate OpenAPI spec from coordinator source"
@@ -17,7 +17,7 @@ run = """
 mix run --no-start -e '
   spec = CoordinatorWeb.Api.OpenAPIController.openapi_spec()
   json = Jason.encode!(spec, pretty: true)
-  File.write!("../api-docs/openapi.json", json)
+  File.write!("../api.archipelag.io/openapi.json", json)
   IO.puts("Wrote openapi.json (#{byte_size(json)} bytes)")
 '
 """
