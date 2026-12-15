@@ -532,15 +532,29 @@
         "type": "object"
       },
       "Error": {
-        "description": "Error body: a short code and a message",
+        "description": "Error body of every endpoint except the OpenAI-compatible ones: a stable code, a human-readable message and optional details. General codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `validation_failed`, `payload_too_large`, `rate_limit_exceeded`, `internal_error`, `service_unavailable`. Endpoints may use more specific codes, named in their responses.",
         "properties": {
+          "details": {
+            "additionalProperties": true,
+            "description": "Optional extra data. For `validation_failed`: `{\"fields\": {\"<field>\": [\"<message>\"]}}`.",
+            "type": "object"
+          },
           "error": {
+            "description": "Stable snake_case code, e.g. `not_found` or `validation_failed`",
+            "example": "not_found",
+            "pattern": "^[a-z0-9_]+$",
             "type": "string"
           },
           "message": {
+            "description": "Human-readable sentence. Its wording may change; branch on `error`.",
+            "example": "Job not found",
             "type": "string"
           }
         },
+        "required": [
+          "error",
+          "message"
+        ],
         "type": "object"
       },
       "Health": {
@@ -1436,7 +1450,7 @@
       "name": "Archipelag.io Support",
       "url": "https://archipelag.io"
     },
-    "description": "Archipelag.io is a distributed compute network that routes workloads to nearby independently-operated Islands.\n\n## Authentication\n\nMost endpoints require authentication via API key. Include your API key in the `Authorization` header:\n\n```\nAuthorization: Bearer ak_your_api_key_here\n```\n\nAPI keys have scopes (`read`, `write`) that control access to endpoints.\n\n## OpenAI Compatibility\n\nThe `/chat/completions` and `/models` endpoints are OpenAI-compatible, allowing drop-in replacement for applications using the OpenAI SDK.\n\n## Rate Limits\n\n- **API endpoints:** 100 requests/minute per API key\n- **Auth endpoints:** 5 requests/minute per IP\n\nRate limit information is included in response headers:\n- `X-RateLimit-Limit` — Maximum requests per window\n- `X-RateLimit-Remaining` — Requests remaining in current window\n- `X-RateLimit-Reset` — Unix timestamp when the window resets\n\n## Market Pricing\n\nArchipelag.io uses a bid/ask market for compute pricing. Islands set asking prices, users set bid prices, and the system clears at market rates. In beta mode, credits are pegged at $0.01 USD each.\n",
+    "description": "Archipelag.io is a distributed compute network that routes workloads to nearby independently-operated Islands.\n\n## Authentication\n\nMost endpoints require authentication via API key. Include your API key in the `Authorization` header:\n\n```\nAuthorization: Bearer ak_your_api_key_here\n```\n\nAPI keys have scopes (`read`, `write`) that control access to endpoints.\n\n## OpenAI Compatibility\n\nThe `/chat/completions` and `/models` endpoints are OpenAI-compatible, allowing drop-in replacement for applications using the OpenAI SDK.\n\n## Errors\n\nEvery error response outside the OpenAI-compatible endpoints has the same body (schema `Error`):\n\n```json\n{\"error\": \"not_found\", \"message\": \"Job not found\"}\n```\n\n- `error` is a stable snake_case code to branch on.\n- `message` is a sentence for people; its wording may change.\n- `details` is optional extra data. For `validation_failed` it is `{\"fields\": {\"<field>\": [\"<message>\", ...]}}`.\n\nGeneral codes: `bad_request` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `payload_too_large` (413), `validation_failed` (422), `rate_limit_exceeded` (429), `internal_error` (500), `service_unavailable` (503). Some endpoints use more specific codes, listed in their responses, such as `insufficient_scope`, `kyc_required`, `banned`, `invalid_request`, `invalid_envelope`, `tier_mismatch`, `insufficient_credits`, `already_terminal`, `not_a_batch` or `attestation_failed`.\n\nThe OpenAI-compatible endpoints (`/chat/completions`, `/models`) answer with OpenAI's error object instead: `{\"error\": {\"message\", \"type\", \"param\", \"code\"}}`. Authentication, scope and rate-limit errors come before the endpoint runs and use the body above on every endpoint.\n\n## Rate Limits\n\n- **API endpoints:** 100 requests/minute per API key\n- **Auth endpoints:** 5 requests/minute per IP\n\nRate limit information is included in response headers:\n- `X-RateLimit-Limit` — Maximum requests per window\n- `X-RateLimit-Remaining` — Requests remaining in current window\n- `X-RateLimit-Reset` — Unix timestamp when the window resets\n\n## Market Pricing\n\nArchipelag.io uses a bid/ask market for compute pricing. Islands set asking prices, users set bid prices, and the system clears at market rates. In beta mode, credits are pegged at $0.01 USD each.\n",
     "license": {
       "name": "Proprietary",
       "url": "https://archipelag.io"
@@ -1609,7 +1623,14 @@
             "description": "Island details"
           },
           "404": {
-            "description": "Island not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Island not found (`not_found`)"
           }
         },
         "summary": "Get Island details",
@@ -1644,7 +1665,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Approve Island",
@@ -1693,7 +1721,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Reject Island",
@@ -1742,7 +1777,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Suspend Island",
@@ -1777,7 +1819,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Unsuspend Island",
@@ -1812,7 +1861,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Clear capability verification",
@@ -1861,7 +1917,14 @@
             "description": "Island verified"
           },
           "404": {
-            "description": "Island not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Island not found (`not_found`)"
           }
         },
         "summary": "Verify Island capabilities",
@@ -1970,7 +2033,14 @@
             "description": "Submission details"
           },
           "404": {
-            "description": "Submission not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Submission not found (`not_found`)"
           }
         },
         "summary": "Get submission details",
@@ -2005,7 +2075,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Approve submission",
@@ -2054,7 +2131,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Reject submission",
@@ -2134,7 +2218,14 @@
             "description": "Scan updated"
           },
           "404": {
-            "description": "Submission not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Submission not found (`not_found`)"
           }
         },
         "summary": "Update security scan results",
@@ -2183,7 +2274,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Suspend approved workload",
@@ -2319,7 +2417,14 @@
             "description": "User details"
           },
           "404": {
-            "description": "User not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Account not found (`not_found`)"
           }
         },
         "summary": "Get user verification details",
@@ -2368,7 +2473,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Ban user",
@@ -2403,7 +2515,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Reset user verification",
@@ -2438,7 +2557,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Unban user",
@@ -2473,7 +2599,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Manually verify user",
@@ -2541,7 +2674,14 @@
             "description": "Workload details"
           },
           "404": {
-            "description": "Workload not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Cargo not found (`not_found`)"
           }
         },
         "summary": "Get workload details",
@@ -2576,7 +2716,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Disable workload (kill switch)",
@@ -2611,7 +2758,14 @@
             "description": "Action completed"
           },
           "404": {
-            "description": "Resource not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Resource not found (`not_found`)"
           }
         },
         "summary": "Enable workload",
@@ -2785,7 +2939,14 @@
             "description": "Key revoked"
           },
           "404": {
-            "description": "API key not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "API key not found (`not_found`)"
           }
         },
         "summary": "Revoke API key",
@@ -2937,7 +3098,14 @@
             "description": "Island details"
           },
           "404": {
-            "description": "Island not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Island not found (`not_found`)"
           }
         },
         "summary": "Get Island",
@@ -2973,7 +3141,14 @@
             "description": "Karma stats"
           },
           "404": {
-            "description": "Island not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Island not found (`not_found`)"
           }
         },
         "summary": "Get Island karma",
@@ -3034,7 +3209,14 @@
             "description": "Karma history"
           },
           "404": {
-            "description": "Island not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Island not found (`not_found`)"
           }
         },
         "summary": "Get karma history",
@@ -3130,30 +3312,27 @@
                 }
               }
             },
-            "description": "Workload not found (`not_found`)"
+            "description": "Cargo not found (`not_found`)"
           },
           "413": {
-            "description": "Request body too large"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request body too large (`payload_too_large`)"
           },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "properties": {
-                    "details": {
-                      "additionalProperties": true,
-                      "type": "object"
-                    },
-                    "error": {
-                      "example": "validation_error",
-                      "type": "string"
-                    }
-                  },
-                  "type": "object"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             },
-            "description": "The Job could not be created"
+            "description": "The Job could not be created (`validation_failed`, field errors in `details.fields`)"
           }
         },
         "summary": "Create job",
@@ -3451,10 +3630,24 @@
             "description": "Asking price set"
           },
           "400": {
-            "description": "Invalid request"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (`bad_request`)"
           },
           "404": {
-            "description": "Workload or Island not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Cargo or Island not found (`not_found`)"
           }
         },
         "summary": "Set asking price",
@@ -3591,7 +3784,14 @@
             "description": "Market rate details"
           },
           "404": {
-            "description": "Workload not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Cargo not found (`not_found`)"
           }
         },
         "security": [],
@@ -3728,7 +3928,14 @@
             "description": "Review deleted"
           },
           "404": {
-            "description": "Review not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Review not found (`not_found`)"
           }
         },
         "summary": "Delete review",
@@ -3772,7 +3979,14 @@
             "description": "Review updated"
           },
           "404": {
-            "description": "Review not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Review not found (`not_found`)"
           }
         },
         "summary": "Update review",
@@ -3958,7 +4172,14 @@
             "description": "Submission created"
           },
           "422": {
-            "description": "Validation error"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Validation failed (`validation_failed`)"
           }
         },
         "summary": "Create submission",
@@ -3994,7 +4215,14 @@
             "description": "Submission deleted"
           },
           "404": {
-            "description": "Submission not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Submission not found (`not_found`)"
           }
         },
         "summary": "Delete submission",
@@ -4028,7 +4256,14 @@
             "description": "Submission details"
           },
           "404": {
-            "description": "Submission not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Submission not found (`not_found`)"
           }
         },
         "summary": "Get submission",
@@ -4072,10 +4307,24 @@
             "description": "Submission updated"
           },
           "404": {
-            "description": "Submission not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Submission not found (`not_found`)"
           },
           "422": {
-            "description": "Validation error"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Validation failed (`validation_failed`)"
           }
         },
         "summary": "Update submission",
@@ -4134,10 +4383,24 @@
             "description": "Submitted for review"
           },
           "404": {
-            "description": "Submission not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Submission not found (`not_found`)"
           },
           "422": {
-            "description": "Validation error"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Validation failed (`validation_failed`)"
           }
         },
         "summary": "Submit for review",
@@ -4172,7 +4435,14 @@
             "description": "Workload details"
           },
           "404": {
-            "description": "Workload not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Cargo not found (`not_found`)"
           }
         },
         "security": [],
@@ -4218,10 +4488,24 @@
             "description": "Review created"
           },
           "404": {
-            "description": "Workload not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Cargo not found (`not_found`)"
           },
           "422": {
-            "description": "Validation error"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Validation failed (`validation_failed`)"
           }
         },
         "summary": "Create review",
@@ -4415,7 +4699,14 @@
             "description": "Workload details"
           },
           "404": {
-            "description": "Workload not found"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Cargo not found (`not_found`)"
           }
         },
         "summary": "Get workload",
