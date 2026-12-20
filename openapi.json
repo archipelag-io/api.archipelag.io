@@ -706,6 +706,11 @@
             ],
             "type": "string"
           },
+          "waiting_reason": {
+            "description": "Why a `queued` Job has not started, for example that no Island online can run the Cargo",
+            "nullable": true,
+            "type": "string"
+          },
           "workload": {
             "type": "string"
           }
@@ -747,6 +752,14 @@
             },
             "type": "array"
           },
+          "finish_reason": {
+            "description": "Why a model stopped: `stop`, `length` (reached `max_tokens`) or `tool_calls`",
+            "type": "string"
+          },
+          "reasoning_content": {
+            "description": "The model's thinking, when the Island sent it apart from the answer",
+            "type": "string"
+          },
           "result": {
             "additionalProperties": true,
             "description": "The result object of a container Cargo, exactly as the Cargo wrote it, including\n`\"type\": \"result\"`. Fields depend on the Cargo, e.g. `image` (base64), `width`,\n`height` and `format` for resize; at most 32 MB.\n",
@@ -755,6 +768,19 @@
           "text": {
             "description": "Streamed text (LLM Cargos); empty for other Cargos",
             "type": "string"
+          },
+          "tool_calls": {
+            "description": "Tool calls the model asked for, in the OpenAI shape",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "usage": {
+            "additionalProperties": true,
+            "description": "Tokens of a model Job: `prompt_tokens`, `completion_tokens`, `total_tokens`",
+            "type": "object"
           }
         },
         "type": "object"
