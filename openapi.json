@@ -378,6 +378,11 @@
       },
       "ChatCompletionRequest": {
         "properties": {
+          "continue_final_message": {
+            "default": false,
+            "description": "Go on with the last message, an assistant message, from its last character instead of starting a new answer. Use it when an answer ended with `finish_reason: \"length\"`. `content` is only the new text. GGUF models only; not together with `tools` or `response_format`.",
+            "type": "boolean"
+          },
           "frequency_penalty": {
             "default": 0,
             "type": "number"
