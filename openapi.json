@@ -383,6 +383,10 @@
             "description": "Go on with the last message, an assistant message, from its last character instead of starting a new answer. Use it when an answer ended with `finish_reason: \"length\"`. `content` is only the new text. GGUF models only; not together with `tools` or `response_format`.",
             "type": "boolean"
           },
+          "enable_thinking": {
+            "description": "Whether a reasoning model thinks before it answers. Thinking counts towards `max_tokens`. Default: the model's own, but `false` for OpenAI model names unless `reasoning_effort` is set.",
+            "type": "boolean"
+          },
           "frequency_penalty": {
             "default": 0,
             "type": "number"
@@ -422,8 +426,8 @@
             "type": "array"
           },
           "model": {
-            "default": "gpt-3.5-turbo",
-            "example": "gpt-3.5-turbo",
+            "default": "auto",
+            "example": "gguf-qwen3.5-4b",
             "type": "string"
           },
           "n": {
@@ -433,6 +437,17 @@
           "presence_penalty": {
             "default": 0,
             "type": "number"
+          },
+          "reasoning_effort": {
+            "description": "With an OpenAI model name, `low` or more turns thinking on. The levels make no difference.",
+            "enum": [
+              "none",
+              "minimal",
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string"
           },
           "stop": {
             "nullable": true,
@@ -2988,7 +3003,7 @@
     },
     "/api/v1/chat/completions": {
       "post": {
-        "description": "Creates a chat completion. OpenAI-compatible endpoint that supports both streaming and non-streaming responses.\n\n**Model mapping:** Standard OpenAI model names (e.g. `gpt-3.5-turbo`) are mapped to Archipelag.io workloads automatically.\n",
+        "description": "Creates a chat completion. OpenAI-compatible endpoint that supports both streaming and non-streaming responses.\n\n**Model mapping:** `auto` picks the best model an online Island can run. OpenAI model names (e.g. `gpt-4o`) stand for a Cargo of about that size, or the best available one when no online Island can run it. A Cargo slug always means that model.\n",
         "operationId": "createChatCompletion",
         "requestBody": {
           "content": {
