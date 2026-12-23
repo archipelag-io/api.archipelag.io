@@ -1,11 +1,18 @@
+<a href="https://api.archipelag.io">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
+    <img src=".github/assets/banner-light.png" alt="Archipelag.io banner: every endpoint, ready to read.">
+  </picture>
+</a>
+
 <p align="center">
   <a href="https://github.com/archipelag-io/api.archipelag.io/blob/main/LICENSE"><img src="https://img.shields.io/github/license/archipelag-io/api.archipelag.io" alt="License"></a>
   <a href="https://spec.openapis.org/oas/v3.1.0"><img src="https://img.shields.io/badge/OpenAPI-3.1-blue" alt="OpenAPI 3.1"></a>
 </p>
 
-# Archipelag.io API Reference
-
 Interactive API documentation powered by [Scalar](https://github.com/scalar/scalar).
+
+<p align="center"><a href="https://api.archipelag.io"><img src=".github/assets/reference.png" alt="The API reference: endpoint list on the left, authentication and OpenAI compatibility in the middle." width="760"></a></p>
 
 ## How it works
 
