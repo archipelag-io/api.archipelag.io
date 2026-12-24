@@ -2109,6 +2109,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "scan_override_reason": {
+                    "maxLength": 255,
+                    "minLength": 10,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -2129,9 +2145,19 @@
               }
             },
             "description": "Resource not found (`not_found`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not pending review (`invalid_status`), scan not passed (`scan_not_passed`) or unusable reason (`invalid_override_reason`)"
           }
         },
-        "summary": "Approve submission",
+        "summary": "Approve submission. Its security scan must have passed, unless scan_override_reason says why it is approved without",
         "tags": [
           "Admin: Cargo Registry"
         ]
