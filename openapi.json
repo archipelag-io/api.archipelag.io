@@ -376,6 +376,62 @@
         ],
         "type": "object"
       },
+      "Cargo": {
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "onnx_task_type": {
+            "nullable": true,
+            "type": "string"
+          },
+          "price_per_job": {
+            "description": "In credits",
+            "nullable": true,
+            "type": "number"
+          },
+          "required_ram_mb": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "required_runtime": {
+            "description": "What an Island must support to get this Cargo, besides `runtime_type`",
+            "example": "container-result",
+            "nullable": true,
+            "type": "string"
+          },
+          "required_vram_mb": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "runnable": {
+            "description": "`false`: no Island software can run this Cargo yet, and Jobs for it are refused with `cargo_not_runnable`. `true` does not mean that an Island is online.",
+            "type": "boolean"
+          },
+          "runtime_type": {
+            "enum": [
+              "container",
+              "wasm",
+              "coreml",
+              "onnx",
+              "llmcpp",
+              "diffusers",
+              "webgpu",
+              "exo"
+            ],
+            "type": "string"
+          },
+          "slug": {
+            "example": "gguf-qwen3.5-4b",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ChatCompletionRequest": {
         "properties": {
           "continue_final_message": {
@@ -1236,6 +1292,60 @@
         ],
         "type": "object"
       },
+      "ScanReport": {
+        "description": "`image` with either `digest`, `versions` and `platforms`, or `error` if there is no result",
+        "properties": {
+          "digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "error": {
+            "description": "Why there is no result",
+            "type": "string"
+          },
+          "image": {
+            "description": "The image exactly as the list named it",
+            "type": "string"
+          },
+          "platforms": {
+            "description": "The tools' JSON reports for each platform of the image",
+            "items": {
+              "properties": {
+                "grype": {
+                  "description": "Grype's report, with `matches`",
+                  "type": "object"
+                },
+                "sbom": {
+                  "description": "Syft's list of packages, with `components`",
+                  "nullable": true,
+                  "type": "object"
+                },
+                "trivy": {
+                  "description": "Trivy's report, with `Results`",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "trivy",
+                "grype",
+                "sbom"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
+          "versions": {
+            "description": "Versions of the tools",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
       "Submission": {
         "properties": {
           "average_rating": {
@@ -1427,6 +1537,261 @@
         },
         "type": "object"
       },
+      "Workflow": {
+        "properties": {
+          "completed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "result": {
+            "description": "Set when every step has ended: `steps` with `key`, `status` and `output`, and the counts `succeeded`, `failed`, `skipped` and `total`",
+            "nullable": true,
+            "type": "object"
+          },
+          "started_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkflowStatus"
+          },
+          "steps": {
+            "items": {
+              "properties": {
+                "completed_at": {
+                  "format": "date-time",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "error": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "input": {
+                  "nullable": true,
+                  "type": "object"
+                },
+                "job_id": {
+                  "format": "uuid",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "output": {
+                  "nullable": true,
+                  "type": "object"
+                },
+                "started_at": {
+                  "format": "date-time",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/WorkflowStepStatus"
+                },
+                "workload_id": {
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowCreate": {
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/WorkflowDefinition"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "default": "Untitled workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "type": "object"
+      },
+      "WorkflowDefinition": {
+        "example": {
+          "fail_mode": "fail_fast",
+          "steps": [
+            {
+              "input": {
+                "prompt": "Summarize these notes in three sentences: ..."
+              },
+              "key": "summarize",
+              "workload": "gguf-qwen3.5-4b"
+            },
+            {
+              "depends_on": [
+                "summarize"
+              ],
+              "input_mapping": {
+                "prompt": "Translate to French: {{summarize.output.text}}"
+              },
+              "key": "translate",
+              "workload": "gguf-qwen3.5-4b"
+            }
+          ]
+        },
+        "properties": {
+          "fail_mode": {
+            "default": "fail_fast",
+            "description": "When a step fails: `fail_fast` cancels all others; `best_effort` goes on with\nthose that don't need it. Both end the workflow as `failed`, and `result`\nof a `best_effort` workflow holds what succeeded.\n",
+            "enum": [
+              "fail_fast",
+              "best_effort"
+            ],
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStepDefinition"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "type": "object"
+      },
+      "WorkflowStatus": {
+        "enum": [
+          "pending",
+          "scheduled",
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ],
+        "type": "string"
+      },
+      "WorkflowStepDefinition": {
+        "properties": {
+          "condition": {
+            "description": "The step is skipped unless this is true",
+            "example": "{{classify.output.text}} contains urgent",
+            "type": "string"
+          },
+          "depends_on": {
+            "description": "Keys of the steps that must succeed or be skipped first",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "input": {
+            "description": "Input of the Cargo, as for a Job",
+            "type": "object"
+          },
+          "input_mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Input fields made from earlier outputs, such as `{{summarize.output.text}}`",
+            "type": "object"
+          },
+          "key": {
+            "description": "Name of the step, unique in the workflow",
+            "type": "string"
+          },
+          "max_retries": {
+            "default": 0,
+            "description": "How often a failed step runs again",
+            "type": "integer"
+          },
+          "timeout_seconds": {
+            "description": "Time limit, from when the step's Job is submitted, so it includes the wait for an Island. Checked once a minute. Default: none",
+            "type": "integer"
+          },
+          "workload": {
+            "description": "Cargo slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "workload"
+        ],
+        "type": "object"
+      },
+      "WorkflowStepStatus": {
+        "enum": [
+          "pending",
+          "ready",
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled",
+          "skipped"
+        ],
+        "type": "string"
+      },
+      "WorkflowTemplateCreate": {
+        "properties": {
+          "definition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowDefinition"
+              }
+            ],
+            "description": "May hold placeholders such as `{{language}}`"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "public": {
+            "default": false,
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "variables": {
+            "description": "Names of the placeholders",
+            "example": [
+              "language"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "definition"
+        ],
+        "type": "object"
+      },
       "Workload": {
         "properties": {
           "description": {
@@ -1485,6 +1850,11 @@
       "bearerAuth": {
         "bearerFormat": "API Key",
         "description": "API key in format: `ak_xxxxxxxxxxxxxxxx`",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "scanToken": {
+        "description": "The security scanner's own token",
         "scheme": "bearer",
         "type": "http"
       }
@@ -2326,9 +2696,14 @@
               "schema": {
                 "properties": {
                   "reason": {
+                    "maxLength": 255,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
+                "required": [
+                  "reason"
+                ],
                 "type": "object"
               }
             }
@@ -2339,11 +2714,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageResponse"
+                  "properties": {
+                    "cancelled_jobs": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
                 }
               }
             },
-            "description": "Action completed"
+            "description": "Cargo suspended"
           },
           "404": {
             "content": {
@@ -2354,9 +2737,19 @@
               }
             },
             "description": "Resource not found (`not_found`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not published (`invalid_status`) or unusable reason (`invalid_reason`)"
           }
         },
-        "summary": "Suspend approved workload",
+        "summary": "Suspend a published Cargo: it is turned off, and its waiting and running Jobs are cancelled",
         "tags": [
           "Admin: Cargo Registry"
         ]
@@ -3027,6 +3420,82 @@
         ]
       }
     },
+    "/api/v1/cargos": {
+      "get": {
+        "description": "Lists the Cargos that can be used, sorted by name. Needs no API key.",
+        "operationId": "listCargos",
+        "parameters": [
+          {
+            "description": "Only Cargos of this runtime",
+            "in": "query",
+            "name": "runtime_type",
+            "schema": {
+              "enum": [
+                "container",
+                "wasm",
+                "coreml",
+                "onnx",
+                "llmcpp",
+                "diffusers",
+                "webgpu",
+                "exo"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only Cargos of this category, as in the Cargo Registry. `image` means image\ngenerators, `image-tools` tools such as resizing. `llm`, `text` and\n`utility` (every tool) are older groups. Any other value is ignored.\n",
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "enum": [
+                "audio",
+                "developer",
+                "document",
+                "generative",
+                "image",
+                "image-tools",
+                "llm",
+                "nlp",
+                "text",
+                "utility",
+                "video",
+                "vision"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "cargos": {
+                      "items": {
+                        "$ref": "#/components/schemas/Cargo"
+                      },
+                      "type": "array"
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Cargo list"
+          }
+        },
+        "security": [],
+        "summary": "List Cargos",
+        "tags": [
+          "Cargos"
+        ]
+      }
+    },
     "/api/v1/chat/completions": {
       "post": {
         "description": "Creates a chat completion. OpenAI-compatible endpoint that supports both streaming and non-streaming responses.\n\n**Model mapping:** `auto` picks the best model an online Island can run. OpenAI model names (e.g. `gpt-4o`) stand for a Cargo of about that size, or the best available one when no online Island can run it. A Cargo slug always means that model.\n",
@@ -3404,7 +3873,7 @@
                 }
               }
             },
-            "description": "The Job could not be created (`validation_failed`, field errors in `details.fields`)"
+            "description": "The Job could not be created (`validation_failed`, field errors in `details.fields`), or no Island software can run the Cargo yet (`cargo_not_runnable`)"
           }
         },
         "summary": "Create job",
@@ -3415,7 +3884,7 @@
     },
     "/api/v1/jobs/{id}": {
       "delete": {
-        "description": "Cancels a running or queued job.",
+        "description": "Cancels a running or queued job. If a workflow step waits for it, that step fails and is not tried again.",
         "operationId": "cancelJob",
         "parameters": [
           {
@@ -4407,7 +4876,7 @@
     },
     "/api/v1/marketplace/submissions/{id}/submit": {
       "post": {
-        "description": "Submits a draft for review by the Archipelag.io team.",
+        "description": "Submits a draft for review by the Archipelag.io team. Refused (`validation_failed`) when it goes over the limits of your publisher tier: memory, CPU cores, GPU, or the number of Cargos in review or published.",
         "operationId": "submitForReview",
         "parameters": [
           {
@@ -4525,6 +4994,78 @@
       }
     },
     "/api/v1/marketplace/{slug}/reviews": {
+      "get": {
+        "description": "Returns reviews for a Cargo Registry workload.",
+        "operationId": "listMarketplaceReviews",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "reviews": {
+                      "items": {
+                        "$ref": "#/components/schemas/Review"
+                      },
+                      "type": "array"
+                    },
+                    "summary": {
+                      "properties": {
+                        "average_rating": {
+                          "type": "number"
+                        },
+                        "total_reviews": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Reviews list"
+          }
+        },
+        "security": [],
+        "summary": "List reviews",
+        "tags": [
+          "Cargo Registry Reviews"
+        ]
+      },
       "post": {
         "description": "Creates a review for a Cargo Registry workload.",
         "operationId": "createReview",
@@ -4643,6 +5184,170 @@
         ]
       }
     },
+    "/api/v1/scans": {
+      "get": {
+        "description": "The images of submitted Cargos that wait for a scan: the 20 oldest.",
+        "operationId": "listScans",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "scans": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "image": {
+                            "description": "With its digest where one is known",
+                            "example": "ghcr.io/example/tides:1",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Waiting scans"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not the scanner's token (`unauthorized`)"
+          }
+        },
+        "security": [
+          {
+            "scanToken": []
+          }
+        ],
+        "summary": "List waiting scans",
+        "tags": [
+          "Security Scans"
+        ]
+      }
+    },
+    "/api/v1/scans/{id}/report": {
+      "post": {
+        "description": "Sends what the tools reported, or why there is no result. The Coordinator\ndecides whether that passes. Each scan takes one report.\n",
+        "operationId": "sendScanReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "integer",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "policy_failures": {
+                      "description": "Why the image did not pass, or warnings",
+                      "items": {
+                        "type": "string"
+                      },
+                      "nullable": true,
+                      "type": "array"
+                    },
+                    "status": {
+                      "enum": [
+                        "passed",
+                        "failed",
+                        "error"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Report stored"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not the scanner's token (`unauthorized`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Scan not found (`not_found`)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The scan has a result already (`scan_completed`), or another image was submitted since (`image_changed`, the scan stays in the queue)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The report is not complete (`invalid_report`)"
+          }
+        },
+        "security": [
+          {
+            "scanToken": []
+          }
+        ],
+        "summary": "Send scan report",
+        "tags": [
+          "Security Scans"
+        ]
+      }
+    },
     "/api/v1/verification/session": {
       "post": {
         "description": "Creates a Stripe Identity verification session. Returns a URL to redirect the user to for identity verification.",
@@ -4709,6 +5414,666 @@
         "summary": "Get verification status",
         "tags": [
           "Verification"
+        ]
+      }
+    },
+    "/api/v1/workflow-templates": {
+      "get": {
+        "description": "Needs no API key.",
+        "operationId": "listWorkflowTemplates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "templates": {
+                      "items": {
+                        "properties": {
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "variables": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Template list"
+          }
+        },
+        "security": [],
+        "summary": "List public workflow templates",
+        "tags": [
+          "Workflows"
+        ]
+      },
+      "post": {
+        "description": "Saves a definition to run again. It is private unless `public` is `true`: then everyone can read and run it.",
+        "operationId": "createWorkflowTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowTemplateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Template created"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Validation failed (`validation_failed`)"
+          }
+        },
+        "summary": "Create workflow template",
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
+    "/api/v1/workflow-templates/{slug}": {
+      "get": {
+        "description": "Needs no API key. A private template is reported as not found.",
+        "operationId": "getWorkflowTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "definition": {
+                      "$ref": "#/components/schemas/WorkflowDefinition"
+                    },
+                    "description": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "variables": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Template details"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Template not found (`not_found`)"
+          }
+        },
+        "security": [],
+        "summary": "Get public workflow template",
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
+    "/api/v1/workflow-templates/{slug}/run": {
+      "post": {
+        "description": "Starts a workflow from a public template or from one of your own.",
+        "operationId": "runWorkflowTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "variables": {
+                    "additionalProperties": true,
+                    "description": "A value for each of the template's `variables`",
+                    "example": {
+                      "language": "French"
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "$ref": "#/components/schemas/WorkflowStatus"
+                    },
+                    "template_slug": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Workflow started"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Template not found (`not_found`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Variables without a value (`missing_variables`, listed in `details.missing`), an unknown Cargo (`unknown_cargo`) or no usable definition (`validation_failed`)"
+          }
+        },
+        "summary": "Run workflow template",
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows": {
+      "get": {
+        "description": "Lists your 20 most recent workflows. Needs a key with the `write` scope.",
+        "operationId": "listWorkflows",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "workflows": {
+                      "items": {
+                        "properties": {
+                          "created_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "$ref": "#/components/schemas/WorkflowStatus"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Workflow list"
+          }
+        },
+        "summary": "List workflows",
+        "tags": [
+          "Workflows"
+        ]
+      },
+      "post": {
+        "description": "Starts a workflow at once. Steps that don't depend on each other run at the\nsame time, each as a Job of its own. Workflows can't be scheduled yet.\n",
+        "operationId": "createWorkflow",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "created_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "$ref": "#/components/schemas/WorkflowStatus"
+                    },
+                    "steps": {
+                      "items": {
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "$ref": "#/components/schemas/WorkflowStepStatus"
+                          },
+                          "workload_id": {
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Workflow started"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No usable definition (`validation_failed`), or a step names a Cargo that doesn't exist or is turned off (`unknown_cargo`, its slug in `details.cargo`)"
+          }
+        },
+        "summary": "Create workflow",
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/estimate": {
+      "post": {
+        "description": "Adds up the base prices of the steps' Cargos, in credits. Runs nothing. Retries, skipped steps and market prices are not considered.",
+        "operationId": "estimateWorkflow",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "definition": {
+                    "$ref": "#/components/schemas/WorkflowDefinition"
+                  }
+                },
+                "required": [
+                  "definition"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "missing_workloads": {
+                      "description": "Keys of the steps whose Cargo was not found",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "per_step": {
+                      "items": {
+                        "properties": {
+                          "found": {
+                            "description": "`false`: no such Cargo",
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "price": {
+                            "type": "string"
+                          },
+                          "workload": {
+                            "description": "Cargo slug",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "steps": {
+                      "type": "integer"
+                    },
+                    "total_credits": {
+                      "example": "0.4",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Estimated cost"
+          }
+        },
+        "summary": "Estimate workflow cost",
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{id}": {
+      "get": {
+        "description": "The workflow with all its steps. Only for its owner. Ask again until `status` is `succeeded`, `failed` or `cancelled`; there is no stream of events yet.",
+        "operationId": "getWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            },
+            "description": "Workflow details"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Another account's workflow (`forbidden`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Workflow not found (`not_found`)"
+          }
+        },
+        "summary": "Get workflow",
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{id}/cancel": {
+      "post": {
+        "description": "Cancels the steps that have not ended, and their Jobs. Finished steps keep their output.",
+        "operationId": "cancelWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "status": {
+                      "example": "cancelled",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Workflow cancelled"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Another account's workflow (`forbidden`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Workflow not found (`not_found`)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The workflow has already ended (`conflict`)"
+          }
+        },
+        "summary": "Cancel workflow",
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{id}/steps/{step_key}/output": {
+      "get": {
+        "description": "One step, for example to show its result while later steps still run.",
+        "operationId": "getWorkflowStepOutput",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "step_key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "completed_at": {
+                      "format": "date-time",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "error": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "output": {
+                      "nullable": true,
+                      "type": "object"
+                    },
+                    "started_at": {
+                      "format": "date-time",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "$ref": "#/components/schemas/WorkflowStepStatus"
+                    },
+                    "step_key": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The step"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Another account's workflow (`forbidden`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Workflow or step not found (`not_found`)"
+          }
+        },
+        "summary": "Get step output",
+        "tags": [
+          "Workflows"
         ]
       }
     },
@@ -4817,6 +6182,14 @@
       "name": "Jobs"
     },
     {
+      "description": "The catalog: what can run, and what it needs",
+      "name": "Cargos"
+    },
+    {
+      "description": "Several Jobs as one: each step can use the output of earlier ones. Experimental",
+      "name": "Workflows"
+    },
+    {
       "description": "Available compute workloads",
       "name": "Workloads"
     },
@@ -4855,6 +6228,10 @@
     {
       "description": "Island software updates",
       "name": "Agent"
+    },
+    {
+      "description": "For the scanner that Archipelag.io runs. API keys do not open these endpoints",
+      "name": "Security Scans"
     },
     {
       "description": "Island administration",
